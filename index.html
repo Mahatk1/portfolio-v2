@@ -219,6 +219,51 @@ footer {
 #scrollTop.visible { display:flex; }
 #scrollTop:hover { opacity:0.85; }
 
+/* ── CANVAS ── */
+#heroCanvas {
+  position:absolute; inset:0; width:100%; height:100%;
+  pointer-events:none; z-index:0;
+}
+
+/* ── CUSTOM CURSOR ── */
+#cursorDot {
+  width:8px; height:8px; background:var(--accent);
+  border-radius:50%; position:fixed; pointer-events:none;
+  z-index:9999; transform:translate(-50%,-50%);
+  transition:transform 0.1s, opacity 0.3s;
+  box-shadow:0 0 10px var(--accent), 0 0 20px rgba(99,102,241,0.4);
+}
+#cursorRing {
+  width:32px; height:32px; border:1px solid rgba(99,102,241,0.5);
+  border-radius:50%; position:fixed; pointer-events:none;
+  z-index:9998; transform:translate(-50%,-50%);
+  transition:transform 0.12s ease, width 0.2s, height 0.2s, border-color 0.2s;
+}
+body:hover #cursorDot { opacity:1; }
+
+/* ── ENTRANCE ANIMATION ── */
+.entrance {
+  opacity:0; transform:translateY(30px);
+  transition:opacity 0.7s ease, transform 0.7s ease;
+}
+.entrance.in { opacity:1; transform:translateY(0); }
+
+/* ── FADE IN ── */
+.fade-in {
+  opacity:0; transform:translateY(24px);
+  transition:opacity 0.6s ease, transform 0.6s ease;
+}
+.fade-in.visible { opacity:1; transform:translateY(0); }
+.fade-in:nth-child(2) { transition-delay:0.1s; }
+.fade-in:nth-child(3) { transition-delay:0.2s; }
+.fade-in:nth-child(4) { transition-delay:0.3s; }
+
+/* ── TILT CARD ── */
+.project-card { transform-style:preserve-3d; will-change:transform; }
+
+/* ── NAV SCROLLED ── */
+nav.scrolled { height:54px; background:rgba(11,15,26,0.97); }
+
 /* ── RESPONSIVE ── */
 @media(max-width:768px) {
   .nav-links { display:none; }
@@ -255,18 +300,23 @@ footer {
   <a href="#contact" onclick="toggleMenu()">Contact</a>
 </div>
 
+<!-- CUSTOM CURSOR -->
+<div id="cursorDot"></div>
+<div id="cursorRing"></div>
+
 <!-- HERO -->
 <section id="hero">
+  <canvas id="heroCanvas"></canvas>
   <div class="hero-glow hero-glow-1"></div>
   <div class="hero-glow hero-glow-2"></div>
   <div class="hero-inner">
-    <div class="hero-tag">// hello world</div>
-    <h1 class="hero-name">Hi, I'm <span class="grad">Mahat Nur</span></h1>
-    <p class="hero-sub">
-      <strong>Software Engineering Student</strong> based in Seattle, WA.<br>
-      Currently at South Seattle College, planning to transfer to <strong>UW Informatics</strong>.
+    <div class="hero-tag entrance">// hello world</div>
+    <h1 class="hero-name entrance" style="transition-delay:0.15s">Hi, I'm <span class="grad">Mahat Nur</span></h1>
+    <p class="hero-sub entrance" style="transition-delay:0.3s">
+      <span id="typed"></span><span id="cursor" style="color:var(--accent);font-weight:300;">|</span><br>
+      Based in Seattle, WA · South Seattle College → <strong>UW Informatics 2028</strong>
     </p>
-    <div class="hero-btns">
+    <div class="hero-btns entrance" style="transition-delay:0.45s">
       <a href="#projects" class="btn btn-primary">View My Work</a>
       <a href="#contact" class="btn btn-outline">Get In Touch</a>
     </div>
@@ -320,7 +370,7 @@ footer {
   <div class="section-label">What I work with</div>
   <h2 class="section-title">My <span class="grad">Skills</span></h2>
   <div class="skills-grid">
-    <div class="skill-group">
+    <div class="skill-group fade-in">
       <div class="skill-group-title">Languages</div>
       <div class="skill-tags">
         <span class="skill-tag">Java</span>
@@ -330,7 +380,7 @@ footer {
         <span class="skill-tag">CSS</span>
       </div>
     </div>
-    <div class="skill-group">
+    <div class="skill-group fade-in">
       <div class="skill-group-title">Tools & Environments</div>
       <div class="skill-tags">
         <span class="skill-tag">Git</span>
@@ -340,7 +390,7 @@ footer {
         <span class="skill-tag">GitHub</span>
       </div>
     </div>
-    <div class="skill-group">
+    <div class="skill-group fade-in">
       <div class="skill-group-title">Concepts</div>
       <div class="skill-tags">
         <span class="skill-tag">Object-Oriented Programming</span>
@@ -453,36 +503,185 @@ footer {
 <button id="scrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top">↑</button>
 
 <script>
-// Mobile menu
+// ── MOBILE MENU ──
 function toggleMenu() {
   document.getElementById('mobileMenu').classList.toggle('open');
 }
-// Close mobile menu on outside click
 document.addEventListener('click', e => {
-  const menu = document.getElementById('mobileMenu');
-  if (!e.target.closest('nav') && !e.target.closest('#mobileMenu')) {
-    menu.classList.remove('open');
-  }
+  if (!e.target.closest('nav') && !e.target.closest('#mobileMenu'))
+    document.getElementById('mobileMenu').classList.remove('open');
 });
 
-// Scroll top button
+// ── NAVBAR SHRINK ON SCROLL ──
+const nav = document.querySelector('nav');
 window.addEventListener('scroll', () => {
-  const btn = document.getElementById('scrollTop');
-  btn.classList.toggle('visible', window.scrollY > 400);
-});
+  nav.classList.toggle('scrolled', window.scrollY > 60);
+  document.getElementById('scrollTop').classList.toggle('visible', window.scrollY > 400);
+}, { passive: true });
 
-// Active nav link on scroll
+// ── ACTIVE NAV LINK ──
 const sections = document.querySelectorAll('section[id]');
 const navLinks = document.querySelectorAll('.nav-links a, .mobile-menu a');
 window.addEventListener('scroll', () => {
-  let current = '';
-  sections.forEach(s => {
-    if (window.scrollY >= s.offsetTop - 100) current = s.id;
+  let cur = '';
+  sections.forEach(s => { if (window.scrollY >= s.offsetTop - 110) cur = s.id; });
+  navLinks.forEach(a => { a.style.color = a.getAttribute('href') === '#' + cur ? 'var(--text)' : ''; });
+}, { passive: true });
+
+// ── HERO ENTRANCE ──
+window.addEventListener('load', () => {
+  setTimeout(() => document.querySelectorAll('.entrance').forEach(el => el.classList.add('in')), 100);
+});
+
+// ── TYPING EFFECT ──
+const phrases = ['Software Engineering Student.', 'Open to Opportunities.', 'Building & Learning.'];
+let phraseIdx = 0, charIdx = 0, deleting = false;
+const typedEl = document.getElementById('typed');
+function type() {
+  const phrase = phrases[phraseIdx];
+  typedEl.textContent = deleting ? phrase.substring(0, charIdx--) : phrase.substring(0, charIdx++);
+  if (!deleting && charIdx === phrase.length + 1) { setTimeout(() => { deleting = true; type(); }, 2000); return; }
+  if (deleting && charIdx === 0) { deleting = false; phraseIdx = (phraseIdx + 1) % phrases.length; }
+  setTimeout(type, deleting ? 38 : 72);
+}
+setTimeout(type, 800);
+
+// ── CURSOR BLINK ──
+setInterval(() => {
+  const c = document.getElementById('cursor');
+  if (c) c.style.opacity = c.style.opacity === '0' ? '1' : '0';
+}, 530);
+
+// ── CUSTOM CURSOR ──
+const dot  = document.getElementById('cursorDot');
+const ring = document.getElementById('cursorRing');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; dot.style.left = mx + 'px'; dot.style.top = my + 'px'; });
+(function animRing() {
+  rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
+  ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+  requestAnimationFrame(animRing);
+})();
+document.querySelectorAll('a, button, .project-card, .skill-group').forEach(el => {
+  el.addEventListener('mouseenter', () => { ring.style.width = '52px'; ring.style.height = '52px'; ring.style.borderColor = 'rgba(99,102,241,0.9)'; });
+  el.addEventListener('mouseleave', () => { ring.style.width = '32px'; ring.style.height = '32px'; ring.style.borderColor = 'rgba(99,102,241,0.5)'; });
+});
+
+// ── PARTICLE CANVAS ──
+const canvas = document.getElementById('heroCanvas');
+const ctx    = canvas.getContext('2d');
+let W, H, particles = [];
+
+function resize() {
+  W = canvas.width  = canvas.offsetWidth;
+  H = canvas.height = canvas.offsetHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+class Particle {
+  constructor() { this.reset(); }
+  reset() {
+    this.x  = Math.random() * W;
+    this.y  = Math.random() * H;
+    this.vx = (Math.random() - 0.5) * 0.4;
+    this.vy = (Math.random() - 0.5) * 0.4;
+    this.r  = Math.random() * 1.5 + 0.5;
+    this.a  = Math.random() * 0.5 + 0.1;
+  }
+  update() {
+    this.x += this.vx; this.y += this.vy;
+    if (this.x < 0 || this.x > W || this.y < 0 || this.y > H) this.reset();
+  }
+  draw() {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(99,102,241,${this.a})`;
+    ctx.fill();
+  }
+}
+
+for (let i = 0; i < 80; i++) particles.push(new Particle());
+
+let mouseX = W / 2, mouseY = H / 2;
+document.getElementById('hero').addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  mouseX = e.clientX - rect.left;
+  mouseY = e.clientY - rect.top;
+});
+
+function drawLines() {
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i + 1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x;
+      const dy = particles[i].y - particles[j].y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 120) {
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.strokeStyle = `rgba(99,102,241,${0.12 * (1 - dist / 120)})`;
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+      }
+    }
+    // Connect to mouse
+    const dx = particles[i].x - mouseX;
+    const dy = particles[i].y - mouseY;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist < 160) {
+      ctx.beginPath();
+      ctx.moveTo(particles[i].x, particles[i].y);
+      ctx.lineTo(mouseX, mouseY);
+      ctx.strokeStyle = `rgba(34,211,238,${0.2 * (1 - dist / 160)})`;
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
+  }
+}
+
+function animCanvas() {
+  ctx.clearRect(0, 0, W, H);
+  particles.forEach(p => { p.update(); p.draw(); });
+  drawLines();
+  requestAnimationFrame(animCanvas);
+}
+animCanvas();
+
+// ── HERO MOUSE PARALLAX ──
+const glow1 = document.querySelector('.hero-glow-1');
+const glow2 = document.querySelector('.hero-glow-2');
+document.getElementById('hero').addEventListener('mousemove', e => {
+  const { left, top, width, height } = document.getElementById('hero').getBoundingClientRect();
+  const px = (e.clientX - left) / width  - 0.5;
+  const py = (e.clientY - top)  / height - 0.5;
+  glow1.style.transform = `translate(${px * 40}px, ${py * 40}px)`;
+  glow2.style.transform = `translate(${px * -30}px, ${py * -30}px)`;
+});
+
+// ── 3D CARD TILT ──
+document.querySelectorAll('.project-card').forEach(card => {
+  card.addEventListener('mousemove', e => {
+    const { left, top, width, height } = card.getBoundingClientRect();
+    const px = (e.clientX - left) / width  - 0.5;
+    const py = (e.clientY - top)  / height - 0.5;
+    card.style.transform = `perspective(600px) rotateY(${px * 10}deg) rotateX(${-py * 10}deg) translateY(-4px)`;
   });
-  navLinks.forEach(a => {
-    a.style.color = a.getAttribute('href') === '#' + current ? 'var(--text)' : '';
+  card.addEventListener('mouseleave', () => {
+    card.style.transform = '';
   });
 });
+
+// ── SCROLL REVEAL ──
+const revealObs = new IntersectionObserver(entries => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), i * 80);
+      revealObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1 });
+document.querySelectorAll('.fade-in').forEach(el => revealObs.observe(el));
 </script>
 </body>
 </html>
